@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Предиктор ЧС-2026 ⚽</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1, h2 { color: #38bdf8; text-align: center; }
+        .container { max-width: 600px; width: 100%; }
+        .section {
+            background-color: #1e293b;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+        .match {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #334155;
+        }
+        .match:last-child { border-bottom: none; }
+        .team { width: 35%; font-weight: bold; }
+        .team.right { text-align: right; }
+        .score-inputs {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        input[type="number"] {
+            width: 40px;
+            padding: 5px;
+            text-align: center;
+            background-color: #0f172a;
+            border: 1px solid #475569;
+            color: #fff;
+            border-radius: 4px;
+        }
+        .btn-share {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        .btn-share:hover { background-color: #0369a1; }
+        .share-url {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #0f172a;
+            border-radius: 4px;
+            word-break: break-all;
+            font-size: 12px;
+            display: none;
+            border: 1px dashed #38bdf8;
+        }
+        .vs { color: #64748b; font-size: 12px; }
+        select {
+            background-color: #0f172a;
+            color: #fff;
+            border: 1px solid #475569;
+            padding: 5px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚽ Симулятор Передбачень ЧС-2026</h1>
+    <p style="text-align:center; color:#94a3b8;">Проставте рахунки, виберіть переможців плей-офф та поділіться посиланням із друзями!</p>
+
+    <div class="section">
+        <h2>Груповий етап (Поточні матчі червця)</h2>
+        
+        <div class="match" data-match-id="m1">
+            <span class="team">Аргентина</span>
+            <div class="score-inputs">
+                <input type="number" min="0" class="score1">
+                <span class="vs">:</span>
+                <input type="number" min="0" class="score2">
+            </div>
+            <span class="team right">Австрія</span>
+        </div>
+
+        <div class="match" data-match-id="m2">
+            <span class="team">Франція</span>
+            <div class="score-inputs">
+                <input type="number" min="0" class="score1">
+                <span class="vs">:</span>
+                <input type="number" min="0" class="score2">
+            </div>
+            <span class="team right">Ірак</span>
+        </div>
+
+        <div class="match" data-match-id="m3">
+            <span class="team">Німеччина</span>
+            <div class="score-inputs">
+                <input type="number" min="0" class="score1">
+                <span class="vs">:</span>
+                <input type="number" min="0" class="score2">
+            </div>
+            <span class="team right">Еквадор</span>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Плей-офф (Вихід у 1/8 фіналу)</h2>
+        <p style="font-size: 13px; color: #94a3b8; margin-top:-10px;">Хто пройде далі з пари за вашим прогнозом?</p>
+        
+        <div class="match" data-knockout-id="k1">
+            <span class="team">Переможець Гр. A / B / C</span>
+            <select class="winner-select">
+                <option value="">-- Оберіть --</option>
+                <option value="team1">Перша команда</option>
+                <option value="team2">Друга команда</option>
+            </select>
+            <span class="team right">Переможець Гр. D / E / F</span>
+        </div>
+    </div>
+
+    <button class="btn-share" onclick="generateShareLink()">Зберегти та копіювати посилання</button>
+    <div id="shareUrlBox" class="share-url"></div>
+</div>
+
+<script>
+    // Функція зчитування прогнозів з URL при завантаженні сторінки
+    window.addEventListener('DOMContentLoaded', () => {
+        const params = new URLSearchParams(window.location.search);
+        const data = params.get('predict');
+        
+        if (data) {
+            try {
+                const predictions = JSON.parse(atob(data)); // декодуємо з Base64
+                
+                // Заповнюємо групові матчі
+                for (const id in predictions.groups) {
+                    const matchEl = document.querySelector(`[data-match-id="${id}"]`);
+                    if (matchEl) {
+                        matchEl.querySelector('.score1').value = predictions.groups[id].s1;
+                        matchEl.querySelector('.score2').value = predictions.groups[id].s2;
+                    }
+                }
+                
+                // Заповнюємо плей-офф
+                for (const id in predictions.knockout) {
+                    const knockoutEl = document.querySelector(`[data-knockout-id="${id}"]`);
+                    if (knockoutEl) {
+                        knockoutEl.querySelector('.winner-select').value = predictions.knockout[id];
+                    }
+                }
+            } catch (e) {
+                console.error("Помилка зчитування посилання", e);
+            }
+        }
+    });
+
+    // Функція генерації посилання
+    function generateShareLink() {
+        const predictions = { groups: {}, knockout: {} };
+
+        // Збираємо групові матчі
+        document.querySelectorAll('[data-match-id]').forEach(match => {
+            const id = match.getAttribute('data-match-id');
+            const s1 = match.querySelector('.score1').value;
+            const s2 = match.querySelector('.score2').value;
+            if (s1 !== "" && s2 !== "") {
+                predictions.groups[id] = { s1, s2 };
+            }
+        });
+
+        // Збираємо плей-офф
+        document.querySelectorAll('[data-knockout-id]').forEach(ko => {
+            const id = ko.getAttribute('data-knockout-id');
+            const val = ko.querySelector('.winner-select').value;
+            if (val) {
+                predictions.knockout[id] = val;
+            }
+        });
+
+        // Кодуємо об'єкт в Base64 рядок, щоб посилання було акуратним
+        const base64Data = btoa(JSON.stringify(predictions));
+        const shareUrl = `${window.location.origin}${window.location.pathname}?predict=${base64Data}`;
+
+        // Показуємо посилання на екрані та копіюємо в буфер
+        const urlBox = document.getElementById('shareUrlBox');
+        urlBox.innerText = shareUrl;
+        urlBox.style.display = 'block';
+
+        navigator.clipboard.writeText(shareUrl).then(() => {
+            alert('Посилання скопійовано у буфер обміну! Надішліть його друзям.');
+        }).catch(err => {
+            alert('Не вдалося автоматично скопіювати. Скопіюйте рядок знизу сторінки.');
+        });
+    }
+</script>
+
+</body>
+</html>
